@@ -11,7 +11,7 @@ def insert_args(t, fun=False):
     """
     result = ""
     args = t.current_text
-    argList = args.split(",")
+    argList = re.sub("&\s*\n\s*", "", args).split(",")
 
     n0 = 3
 
