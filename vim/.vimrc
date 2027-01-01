@@ -22,6 +22,7 @@ Plugin 'SirVer/ultisnips'
 "Plugin 'honza/vim-snippets'
 Plugin 'ervandew/supertab'
 Plugin 'scrooloose/nerdtree'
+Plugin 'preservim/nerdcommenter'
 "Plugin 'nathanaelkane/vim-indent-guides'
 Plugin 'terryma/vim-multiple-cursors'
 Plugin 'lervag/vimtex'
@@ -37,6 +38,8 @@ Plugin 'ctrlpvim/ctrlp.vim'
 
 call vundle#end()
 filetype plugin indent on
+
+:set formatoptions-=r formatoptions-=o
 
 "
 " Persistent undo
@@ -81,6 +84,16 @@ colorscheme solarized
 nmap <F8> :TagbarToggle<CR>
 
 "
+" NERDCommenter
+"
+let g:NERDSpaceDelims = 1
+let g:NERDDefaultAlign = 'left'
+" let g:NERDCommentEmptyLines = 1
+let g:NERDTrimTrailingWhitespace = 1
+
+xnoremap <C-_> <leader>c<Space>
+
+"
 " EasyMotion
 "
 let g:EasyMotion_do_mapping = 0 " Disable default mappings
@@ -122,12 +135,29 @@ let g:UltiSnipsListSnippets="<c-l>"
 "
 let g:multi_cursor_exit_from_insert_mode = 1
 
+"
+" Additional text objects
+for char in [ '_', '.', ':', ',', ';', '<bar>', '/', '<bslash>', '*', '+', '%' ]
+  execute 'xnoremap i' . char . ' :<C-u>normal! T' . char . 'vt' . char . '<CR>'
+  execute 'onoremap i' . char . ' :normal vi' . char . '<CR>'
+  execute 'xnoremap a' . char . ' :<C-u>normal! F' . char . 'vf' . char . '<CR>'
+  execute 'onoremap a' . char . ' :normal va' . char . '<CR>'
+endfor
 
+"
+" Simple surround of the selected text (works only within one line)
+"
+vnoremap <leader>( <ESC>`<i(<ESC>`><Right>a)<ESC>
+
+"
+" General settings
+"
 set sw=4
 set expandtab
 set ignorecase
 set ruler
 set backspace=indent,eol,start
+set scrolloff=5
 
 set smartcase
 au InsertEnter * set noignorecase
@@ -146,9 +176,9 @@ autocmd InsertEnter * match ExtraWhitespace /\s\+\%#\@<!$/
 autocmd InsertLeave * match ExtraWhitespace /\s\+$/
 autocmd BufWinLeave * call clearmatches()
 
-"if version > 710
-"  source extras.vim
-"endif
+if version > 710
+  source extras.vim
+endif
 
 if &diff
     colorscheme evening
@@ -192,14 +222,20 @@ augroup vimrcEx
 
 augroup END
 
-function GenerateFortranTemplate()
+function! GenerateFortranTemplate()
     let s:year = systemlist('date +"%Y"')[0]
 
     exe "0r ~/.vim/skel.f90"
     exe "%s/202x/" . s:year . "/"
+
+    " Current file name with its parent directory
+    let s:fname = expand("%:p:h:t") . "/" . expand("%:t")
+    exe '%s$<filename>$"' . s:fname . '"$'
 endfunction
 
-function DetectFortranSourceType()
+function! DetectFortranSourceType()
+  unlet! b:fortran_fixed_source
+
   let s:extfname = expand("%:e")
   if s:extfname ==? "f90" || s:extfname ==# "F" || s:extfname ==? "f95"
       let g:fortran_free_source=1
@@ -213,6 +249,8 @@ endfunction
 augroup fortran
   au!
   autocmd FileType fortran set sts=3 sw=3 tw=100 expandtab smartindent | call DetectFortranSourceType()
+  " Enhanced J that removes eventual line continuations
+  autocmd FileType fortran nnoremap <buffer> J :s/&\s*$//e \| normal! J<CR>
   au BufNewFile *.f9? call GenerateFortranTemplate() | call DetectFortranSourceType()
   au BufEnter *.f9? call DetectFortranSourceType()
 

@@ -16,6 +16,7 @@ module <ModuleName>
    implicit none (type, external)
    private
    !--- Module variables
+   character(len=*), parameter :: file_ = <filename>
 
    !--- Public members
    public
